@@ -1,0 +1,7 @@
+# Raspberry Pi 5 (64-bit Raspberry Pi OS). picamera2 sistemle birlikte gelir (apt), pip ile kurmayın.
+# Sanal ortamı sistem paketlerini görecek şekilde açın:
+#   python3 -m venv --system-site-packages ~/fruitpi-venv
+# ai-edge-litert kurulamazsa yerine: pip install tflite-runtime
+ai-edge-litert
+numpy
+pillow

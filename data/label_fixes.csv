@@ -1,0 +1,6 @@
+# FruitNet'te bilinen etiket hataları (Kayra'nın 18.12.2026 bulgusu; düzeltme kararı: Yaman, 22.12.2026).
+# Apple_Good klasöründeki IMG20200730... serisinin 15 görüntüsü aslında çimen üstünde muz (train 8, val 3, test 4).
+# quality boş: klasördeki kalite (good) aynı kalır. Kayra'nın kontrol görselinden bu muzların "good" olduğu doğrulanmalı.
+# Desen bu Mac'te veri olmadan yazıldı: 15 satır eşleşmezse araç hiçbir şey yazmaz; deseni gerçek dosya adlarına göre düzeltin.
+pattern,fruit,quality,expect,note
+Good Quality_Fruits/Apple_Good/IMG20200730*,banana,,15,Apple_Good içinde çimen üstünde muz

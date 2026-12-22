@@ -1,0 +1,11 @@
+# üretilen dosyalar ve veri (depoya girmez)
+__pycache__/
+*.pyc
+.DS_Store
+.claude/
+export/
+runs/
+results/
+data/*
+!data/label_fixes.csv
+!data/saha_meyve_eslesme.csv
