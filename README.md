@@ -313,3 +313,8 @@ Makalede yazmayan, varsayılan ayrıntılar:
 ## Notlar
 
 (Gözlemlerinizi, farkları ve kararları buraya tarihleriyle yazın.)
+
+**M4'te dört yeniden eğitim (22 Aralık):** `tools/m4_train.sh` bütün zinciri yürütür (`hazirla` → `etiket` → `egit` → `durum`):
+eski bölmeyi kopyalayıp denetler, etiketleri düzeltir, dört modeli eğitir, test eder, TFLite'a çevirir, gri ton testini
+(`tools/gray_test.py`) eski ve yeni modellerde yapar, eski tahminleri yeni etiketlerle puanlar (`tools/rescore.py`).
+Denemek için: `bash tests/smoke_m4.sh` (yaklaşık 8 dk).

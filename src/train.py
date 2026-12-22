@@ -18,15 +18,27 @@ En iyi model DOĞRULAMA kaybına göre seçilir; test seti burada hiç kullanıl
 from __future__ import annotations
 
 import argparse
+import subprocess
 from pathlib import Path
 
 import keras
 import pandas as pd
+import tensorflow as tf
 
 from common import FRUITS, IMG_SIZE, QUALITIES, save_json
 from data import filter_known, make_dataset
 from model import BACKBONES, build_model
 from schedules import TriangularCLR
+
+
+def kit_commit() -> str | None:
+    """Kitin git commit numarası; yerel değişiklik varsa '-dirty' eklenir. Zip'ten açıldıysa None."""
+    try:
+        r = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=Path(__file__).parent,
+                           capture_output=True, text=True)
+    except OSError:
+        return None
+    return r.stdout.strip() or None
 
 
 def main() -> None:
@@ -91,7 +103,12 @@ def main() -> None:
         "backbone": model.name if args.init_model else args.backbone,
         "fruits": FRUITS, "qualities": QUALITIES, "img_size": IMG_SIZE,
         "input_range": "0-255 float32, RGB, center square crop, bilinear resize",
-        "base_lr": base_lr, "max_lr": max_lr, **{k: v for k, v in vars(args).items()},
+        **vars(args),
+        # komut satırı değerlerinin üzerine, gerçekten kullanılan değerler yazılır
+        "base_lr": base_lr, "max_lr": max_lr,
+        "weights": args.weights if args.backbone != "fruitq" and not args.init_model else None,
+        "n_train": len(train_df), "n_val": len(val_df),
+        "tensorflow": tf.__version__, "keras": keras.__version__, "kit_commit": kit_commit(),
     }, out / "config.json")
 
     callbacks = [

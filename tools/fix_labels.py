@@ -9,6 +9,7 @@ koşularla aynı train/val/test görüntüleri üzerinde karşılaştırılabili
 Kullanım:
     python tools/fix_labels.py --fixes data/label_fixes.csv \
         data/splits/fruitnet/train.csv data/splits/fruitnet/val.csv data/splits/fruitnet/test.csv
+    # önce bakmak için: --dry-run --sheet kontrol.jpg --root /veri/FruitNet (eşleşen görüntüleri tek resimde gösterir)
 """
 from __future__ import annotations
 
@@ -18,9 +19,25 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from common import FRUITS, QUALITIES  # noqa: E402
+from common import FRUITS, QUALITIES, center_square_crop  # noqa: E402
+
+
+def contact_sheet(items: list[tuple[str, str]], root: str, out: str, cell: int = 260, cols: int = 5) -> None:
+    """Eşleşen görüntüleri (relpath, başlık) tek resimde dizer; etiketin gözle doğrulanması için."""
+    rows = -(-len(items) // cols)
+    sheet = Image.new("RGB", (cols * cell, rows * (cell + 34)), "white")
+    draw = ImageDraw.Draw(sheet)
+    for i, (rel, title) in enumerate(items):
+        x, y = (i % cols) * cell, (i // cols) * (cell + 34)
+        img = center_square_crop(Image.open(Path(root) / rel).convert("RGB")).resize((cell - 6, cell - 6))
+        sheet.paste(img, (x + 3, y + 3))
+        draw.text((x + 5, y + cell), f"{i + 1}. {Path(rel).name}\n{title}", fill="black")
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out, quality=90)
+    print(f"Kontrol görseli: {out} ({len(items)} görüntü)")
 
 
 def main() -> None:
@@ -28,14 +45,18 @@ def main() -> None:
     ap.add_argument("csvs", nargs="+", help="relpath, fruit, quality sütunlu CSV'ler (indeks ya da bölmeler)")
     ap.add_argument("--fixes", default="data/label_fixes.csv")
     ap.add_argument("--dry-run", action="store_true", help="Yalnızca neyin değişeceğini yazar")
+    ap.add_argument("--sheet", default=None, help="Eşleşen görüntülerin kontrol görseli (.jpg); --root ister")
+    ap.add_argument("--root", default=None, help="FruitNet kök klasörü (yalnız --sheet için)")
     args = ap.parse_args()
+    if args.sheet and not args.root:
+        ap.error("--sheet için --root gerekli")
 
     fixes = pd.read_csv(args.fixes, dtype=str, comment="#").fillna("")
     frames = {p: pd.read_csv(p) for p in args.csvs}
     for p in frames:
         if Path(p).name.endswith(".orig.csv"):
             raise SystemExit(f"{p}: .orig.csv yedeği girdi olarak verilemez.")
-    problems = []
+    problems, matched = [], []
     for _, fx in fixes.iterrows():
         if fx["fruit"] not in FRUITS or (fx["quality"] and fx["quality"] not in QUALITIES):
             raise SystemExit(f"Geçersiz düzeltme: {dict(fx)}")
@@ -45,6 +66,8 @@ def main() -> None:
             n = int(hit.sum())
             total += n
             if n:
+                matched += [(r, f"{Path(p).stem}: {f}/{q} -> {fx['fruit']}/{fx['quality'] or q}") for r, f, q in
+                            df.loc[hit, ["relpath", "fruit", "quality"]].itertuples(index=False)]
                 before = df.loc[hit].groupby(["fruit", "quality"]).size().to_dict()
                 df.loc[hit, "fruit"] = fx["fruit"]
                 if fx["quality"]:
@@ -54,6 +77,8 @@ def main() -> None:
         print(f"'{fx['pattern']}': toplam {total} satır (beklenen {fx['expect'] or '?'})")
         if fx["expect"] and total != int(fx["expect"]):
             problems.append(f"'{fx['pattern']}': {total} satır eşleşti, {fx['expect']} bekleniyordu")
+    if args.sheet and matched:
+        contact_sheet(matched, args.root, args.sheet)
     if problems:
         raise SystemExit("HATA, hiçbir dosya yazılmadı:\n  " + "\n  ".join(problems)
                          + "\nDeseni ya da 'expect' değerini kontrol edin (bütün bölmeleri birlikte verin).")

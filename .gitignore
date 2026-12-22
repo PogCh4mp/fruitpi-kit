@@ -9,3 +9,6 @@ results/
 data/*
 !data/label_fixes.csv
 !data/saha_meyve_eslesme.csv
+logs/
+m4.env
+sonuclar_v2_*.zip
